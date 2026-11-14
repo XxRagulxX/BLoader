@@ -8,18 +8,25 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write  # needed to create/update releases and tags
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        java: [21, 25]   # verify the JAR builds cleanly on both
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 25
+      - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v4
         with:
-          java-version: "25"
+          java-version: ${{ matrix.java }}
           distribution: "temurin"
 
       - name: Cache ASM libs
@@ -31,14 +38,35 @@ jobs:
       - name: Build
         run: bash build.sh
 
-      - name: Upload artifact
+      # PRs: upload-artifact is the only option (releases require write access to base repo)
+      - name: Upload artifact (PR)
+        if: github.event_name == 'pull_request' && matrix.java == 25
         uses: actions/upload-artifact@v4
         with:
           name: BLoader
           path: BLoader.jar
 
-      - name: Create release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Main branch: keep a rolling "latest" pre-release with direct .jar download.
+      # Only runs once per push — from the JDK 25 build.
+      - name: Move latest tag
+        if: matrix.java == 25 && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git tag -f latest
+          git push -f origin latest
+
+      - name: Publish latest pre-release
+        if: matrix.java == 25 && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Latest Build"
+          prerelease: true
+          files: BLoader.jar
+          generate_release_notes: false
+
+      # Version tags (e.g. v1.3): create a proper versioned release
+      - name: Publish release
+        if: matrix.java == 25 && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: BLoader.jar

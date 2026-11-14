@@ -1,101 +1,153 @@
-# BLoader (Java)
+# BLoader
 
-Java Swing + Java Agent project that demonstrates runtime bytecode instrumentation using ASM APIs provided by the JDK internal module namespace.
+Burp Suite Pro Loader & Keygen — a Java Swing GUI + Java agent that performs runtime bytecode instrumentation using the [ASM](https://asm.ow2.io/) library.
+
+[![Build](https://github.com/XxRagulxX/BLoader/actions/workflows/build.yml/badge.svg)](https://github.com/XxRagulxX/BLoader/actions/workflows/build.yml)
 
 ## Disclaimer
 
-Use this code only in environments you own or are explicitly authorized to test.
-Do not use it to bypass licensing, authentication, or legal restrictions.
-Only for Education Purpose. 
+Use this code only in environments you own or are explicitly authorized to test.  
+Do not use it to bypass licensing, authentication, or legal restrictions.  
+For educational purposes only.
+
+---
 
 ## Features
 
-- Swing desktop UI (`KeygenForm`) as the main entry point.
-- Java agent (`Loader`) with `premain` instrumentation hook.
-- Bytecode transformation implemented with ASM tree API.
-- Manifest configured for both `Main-Class` and `Premain-Class`.
+- Swing desktop UI (`KeygenForm`) — license generator, activation request/response handler, and one-click Burp launcher.
+- Java agent (`Loader`) with `premain` instrumentation hook for runtime class patching.
+- Bytecode transformation via the standalone ASM 9.7 tree API (bundled inside the output JAR).
+- Checks the latest Burp Suite version and opens the download link in your default browser.
+- Single fat JAR — works as both the GUI app and a `-javaagent`.
+
+---
 
 ## Requirements
 
-- JDK 17+ recommended
-- `javac` and `jar` available on your `PATH`
+- **JDK 21 or newer** (Temurin / OpenJDK — JDK 21, 22, 23, 24, or 25 all work)
+- `curl` (for auto-downloading ASM on first build)
+- No Maven or Gradle needed
 
-Check your environment:
+Verify your environment:
 
 ```bash
-java -version
+java -version    # 21.x or newer
 javac -version
-jar --version
 ```
+
+> The JAR is compiled with `--release 21`, so a single build runs on any JDK from 21 onwards.
+
+---
 
 ## Build
 
-Run from the repository root:
-
 ```bash
-javac \
-	--add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
-	--add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
-	com/burpsuite/burploaderkeygen/*.java
-
-jar cfm BurpLoaderKeygen.jar META-INF/MANIFEST.MF com
+bash build.sh
 ```
 
-## Complete Rebuild (Clean + Build)
+The script will:
+1. Download `asm-9.7.jar` and `asm-tree-9.7.jar` into `lib/` if not already present.
+2. Compile all sources against JDK 25.
+3. Bundle everything (including ASM) into a self-contained `BLoader.jar`.
 
-Use this to remove all compiled `.class` files and existing `.jar` files, then rebuild from scratch:
+> **JAVA_HOME override** — if you have JDK 25 installed elsewhere, set `JAVA_HOME` before running:
+> ```bash
+> JAVA_HOME=/path/to/jdk25 bash build.sh
+> ```
 
-```bash
-find com -type f -name '*.class' -delete && \
-rm -f ./*.jar && \
-javac \
-	--add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
-	--add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
-	com/burpsuite/burploaderkeygen/*.java && \
-jar cfm BurpLoaderKeygen.jar META-INF/MANIFEST.MF com
-```
+---
 
 ## Run
 
 ```bash
-java -jar BurpLoaderKeygen.jar
+java -jar BLoader.jar
 ```
 
-Because the manifest defines:
+The GUI will:
+- Display the generated license key (editable name in the **License Text** field).
+- Show the full Burp loader command in the **Loader Command** field.
+- Detect the latest Burp Suite version — click the blue link to open the download page in your browser.
+- **Run** button launches Burp Suite with the agent and all required JVM flags applied automatically.
 
-- `Main-Class: com.burpsuite.burploaderkeygen.KeygenForm`
-- `Premain-Class: com.burpsuite.burploaderkeygen.Loader`
+---
 
-the generated JAR can act as both the GUI app and a Java agent artifact.
+## GitHub Actions (CI)
+
+The included workflow at [.github/workflows/build.yml](.github/workflows/build.yml) runs on every push and pull request to `main`, and can also be triggered manually from the **Actions** tab.
+
+| Event | Result | Download format |
+|---|---|---|
+| Push to `main` / `workflow_dispatch` | Build + update rolling **Latest Build** pre-release | Direct `.jar` |
+| Pull request to `main` | Build + upload artifact | `.zip` (GitHub limitation for PRs) |
+| Push a `v*` tag | Build + create versioned GitHub Release | Direct `.jar` |
+
+**Download the latest `.jar` directly** from the [Releases](../../releases/tag/latest) page — no unzipping needed.
+
+**Trigger a versioned release:**
+
+```bash
+git tag v1.3
+git push origin v1.3
+```
+
+GitHub Actions compiles the JAR and publishes it as a versioned release with auto-generated release notes.
+
+> **Note:** Pull-request builds still produce a `.zip` artifact — this is a hard GitHub limitation; release assets require write access to the base repository, which forks don't have.
+
+---
 
 ## Project Layout
 
 ```text
 .
-|- com/
-|  `- burpsuite/
-|     `- burploaderkeygen/
-|        |- Filter.java
-|        |- Keygen.java
-|        |- KeygenForm.java
-|        `- Loader.java
-|- META-INF/
-|  `- MANIFEST.MF
-|- LICENSE
-`- README.md
+├── .github/
+│   └── workflows/
+│       └── build.yml          # CI/CD workflow
+├── com/
+│   └── burpsuite/
+│       └── burploaderkeygen/
+│           ├── Filter.java    # license/bounty response filter
+│           ├── Keygen.java    # license + activation generator
+│           ├── KeygenForm.java# Swing UI + launcher
+│           └── Loader.java    # Java agent / class transformer
+├── lib/                       # ASM JARs (auto-downloaded by build.sh)
+├── META-INF/
+│   └── MANIFEST.MF
+├── build.sh                   # build script
+├── LICENSE
+└── README.md
 ```
+
+---
+
+## Manifest
+
+```
+Main-Class:    com.burpsuite.burploaderkeygen.KeygenForm
+Premain-Class: com.burpsuite.burploaderkeygen.Loader
+Can-Retransform-Classes: true
+```
+
+The JAR is both a runnable GUI app and a valid `-javaagent`.
+
+---
 
 ## Troubleshooting
 
-- `package jdk.internal.org.objectweb.asm ... is not visible`
-	Build command is missing required `--add-exports` flags.
-- UI starts but run command fails
-	Verify a supported Java runtime is installed and executable.
-- `ClassNotFoundException` when running JAR
-	Rebuild the JAR from repository root and ensure `com/` is included.
+| Symptom | Cause / Fix |
+|---|---|
+| `javac: command not found` | JDK 21+ not on PATH — set `JAVA_HOME` or use full path |
+| `asm-9.7.jar` missing | No internet during build — download manually from [Maven Central](https://repo1.maven.org/maven2/org/ow2/asm/asm/9.7/asm-9.7.jar) and place in `lib/` |
+| Browser doesn't open on download click | `xdg-open` missing — install `xdg-utils` (`sudo pacman -S xdg-utils`) |
+| Burp won't start / JVM option error | Ensure you are using JDK 13 or newer (the `-noverify` flag was removed) |
+| `ClassNotFoundException` at runtime | Rebuild from the repo root with `bash build.sh` |
+
+---
 
 ## Development Notes
 
 - Source package: `com.burpsuite.burploaderkeygen`
-- UI/version string currently indicates `v1.2` in `KeygenForm.java`
-- Manifest file: `META-INF/MANIFEST.MF`
+- ASM version: **9.7** (standalone `org.objectweb.asm`, not JDK-internal)
+- Minimum runtime: **JDK 21** — compiled with `--release 21` so the JAR runs on 21 through 25+
+- JDK 25 compatibility: internal ASM (`jdk.internal.org.objectweb.asm`) was removed; `-noverify` flag dropped for JDK ≥ 13
+- UI version string: `v1.2` (in `KeygenForm.java`)

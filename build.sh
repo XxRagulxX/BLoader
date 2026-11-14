@@ -21,7 +21,7 @@ mkdir -p "$BUILD_DIR"
 
 CP="$LIB_DIR/asm-9.7.jar:$LIB_DIR/asm-tree-9.7.jar"
 
-"$JAVAC" -cp "$CP" -d "$BUILD_DIR" com/burpsuite/burploaderkeygen/*.java
+"$JAVAC" --release 21 -cp "$CP" -d "$BUILD_DIR" com/burpsuite/burploaderkeygen/*.java
 
 echo "Compilation OK. Building fat JAR..."
 
