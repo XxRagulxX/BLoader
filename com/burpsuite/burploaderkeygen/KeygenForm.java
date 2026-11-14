@@ -156,14 +156,13 @@ public class KeygenForm {
          if (JAVA_VERSION >= 17) {
             cmd.add("--add-opens=java.desktop/javax.swing=ALL-UNNAMED");
             cmd.add("--add-opens=java.base/java.lang=ALL-UNNAMED");
-            cmd.add("--add-opens=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED");
-            cmd.add("--add-opens=java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED");
-            cmd.add("--add-opens=java.base/jdk.internal.org.objectweb.asm.Opcodes=ALL-UNNAMED");
          }
 
          if (JAVA_VERSION > 8) {
             cmd.add("-javaagent:" + LoaderPath);
-            cmd.add("-noverify");
+            if (JAVA_VERSION < 13) {
+               cmd.add("-noverify");
+            }
             cmd.add("-jar");
             cmd.add(BURP_PATH);
             return (String[])cmd.toArray(new String[0]);
@@ -286,6 +285,22 @@ public class KeygenForm {
 
    }
 
+   private static void openBrowser(String url) {
+      try {
+         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            Desktop.getDesktop().browse(new URI(url));
+            return;
+         }
+      } catch (Exception ignored) {}
+      // Linux/BSD fallback via xdg-open; Windows already handled above
+      try {
+         String[] cmd = IsWindows()
+               ? new String[]{"cmd", "/c", "start", url}
+               : new String[]{"xdg-open", url};
+         Runtime.getRuntime().exec(cmd);
+      } catch (Exception ignored) {}
+   }
+
    public static String GetHTTPBody(String url) {
       try {
          URL realUrl = new URL(url);
@@ -384,7 +399,7 @@ public class KeygenForm {
       panel1 = new JPanel();
       panel2 = new JPanel();
       panel3 = new JPanel();
-      frame = new JFrame("Burp Suite Pro Loader & Keygen v1.2 - By burpsuite (greetings from XxRagulxX)");
+      frame = new JFrame("Burp Suite Pro Loader (greetings from XxRagulxX)");
       btn_run = new JButton("Run");
       label0_1 = new JLabel("Checking the latest version of BurpSuite...");
       JLabel label1 = new JLabel("Loader Command:", 4);
@@ -530,12 +545,7 @@ public class KeygenForm {
          label0_1.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                super.mouseClicked(e);
-
-               try {
-                  Desktop.getDesktop().browse(new URI("https://portswigger-cdn.net/burp/releases/download?product=desktop&type=Jar&version=" + KeygenForm.LatestVersion));
-               } catch (Exception var3) {
-               }
-
+               openBrowser("https://portswigger-cdn.net/burp/releases/download?product=desktop&type=Jar&version=" + KeygenForm.LatestVersion);
             }
          });
       } else {

@@ -5,20 +5,20 @@ import java.lang.instrument.Instrumentation;
 import java.security.ProtectionDomain;
 import java.util.Iterator;
 import java.util.List;
-import jdk.internal.org.objectweb.asm.ClassReader;
-import jdk.internal.org.objectweb.asm.ClassWriter;
-import jdk.internal.org.objectweb.asm.tree.AbstractInsnNode;
-import jdk.internal.org.objectweb.asm.tree.ClassNode;
-import jdk.internal.org.objectweb.asm.tree.InsnList;
-import jdk.internal.org.objectweb.asm.tree.InsnNode;
-import jdk.internal.org.objectweb.asm.tree.IntInsnNode;
-import jdk.internal.org.objectweb.asm.tree.JumpInsnNode;
-import jdk.internal.org.objectweb.asm.tree.LabelNode;
-import jdk.internal.org.objectweb.asm.tree.LdcInsnNode;
-import jdk.internal.org.objectweb.asm.tree.MethodInsnNode;
-import jdk.internal.org.objectweb.asm.tree.MethodNode;
-import jdk.internal.org.objectweb.asm.tree.TypeInsnNode;
-import jdk.internal.org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 public class Loader implements ClassFileTransformer {
    public Loader() {
@@ -32,6 +32,19 @@ public class Loader implements ClassFileTransformer {
         System.out.println("Github:https://github.com/XxRagulxX");
     }
 
+   private ClassWriter safeWriter() {
+      return new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
+         @Override
+         protected String getCommonSuperClass(String type1, String type2) {
+            try {
+               return super.getCommonSuperClass(type1, type2);
+            } catch (Throwable e) {
+               return "java/lang/Object";
+            }
+         }
+      };
+   }
+
    public byte[] burp_patch2(String className, byte[] classBytes) {
       if (className.startsWith("burp/") && classBytes.length >= 110000) {
          ClassReader cr = new ClassReader(classBytes);
@@ -44,7 +57,7 @@ public class Loader implements ClassFileTransformer {
             do {
                do {
                   if (!var5.hasNext()) {
-                     ClassWriter writer = new ClassWriter(3);
+                     ClassWriter writer = safeWriter();
                      cn.accept(writer);
                      return writer.toByteArray();
                   }
@@ -93,7 +106,7 @@ public class Loader implements ClassFileTransformer {
             do {
                do {
                   if (!var7.hasNext()) {
-                     ClassWriter writer = new ClassWriter(3);
+                     ClassWriter writer = safeWriter();
                      cn.accept(writer);
                      return writer.toByteArray();
                   }
@@ -168,7 +181,7 @@ public class Loader implements ClassFileTransformer {
             instructions.add(new VarInsnNode(58, 2));
             instructions.add(label);
             mn.instructions.insert(instructions);
-            ClassWriter writer = new ClassWriter(3);
+            ClassWriter writer = safeWriter();
             node.accept(writer);
             return writer.toByteArray();
          } catch (Exception var10) {
@@ -198,7 +211,7 @@ public class Loader implements ClassFileTransformer {
             }
          }
 
-         ClassWriter writer = new ClassWriter(3);
+         ClassWriter writer = safeWriter();
          cn.accept(writer);
          return writer.toByteArray();
       } else {
